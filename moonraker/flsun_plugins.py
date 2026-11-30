@@ -96,6 +96,33 @@ def update_problem(info: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+# Rough advance widths (1/2048 em) of Roboto uppercase, the button font
+# in Mainsail and Fluidd, plus Vuetify's button letter-spacing. Only
+# used to pad the PLUGINS window's name buttons to about equal width.
+_GLYPH_W = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                    (1336, 1275, 1333, 1343, 1164, 1132, 1395, 1460, 557,
+                     1130, 1284, 1102, 1788, 1460, 1408, 1292, 1408, 1260,
+                     1218, 1222, 1328, 1302, 1814, 1284, 1229, 1227)))
+_GLYPH_W.update({"_": 902, "-": 553, " ": 507, " ": 507})
+_LETTER_SPACING = 183
+_NBSP_W = 507 + _LETTER_SPACING
+
+
+def _label_width(text: str) -> int:
+    return sum(_GLYPH_W.get(c, 1150) + _LETTER_SPACING for c in text.upper())
+
+
+def _pad_label(text: str, target: int) -> str:
+    # Non-breaking spaces on both sides keep the name centered. Zero-width
+    # spaces at the ends stop the UI's trim() from removing the padding.
+    # Round down and drop one: the table overestimates, and a button even
+    # a few px wider than the widest name wraps its row on a phone.
+    n = max(0, (target - _label_width(text)) // _NBSP_W - 1)
+    left = " " * (n // 2)
+    right = " " * (n - n // 2)
+    return f"​{left}{text}{right}​"
+
+
 class FlsunWebDeploy(WebBase):
     def __init__(self, config: ConfigHelper, cmd_helper: Any) -> None:
         if NET_DEPLOY:
@@ -618,9 +645,13 @@ class FlsunPlugins:
                           "in a minute")
             return
         out = ["prompt_begin Plugins (FLSUN_Updater)",
-               "prompt_text Left: install or remove. Right: list it in the "
-               "update manager or not. Orange: changed; Save applies it "
-               "(after any running print)."]
+               "prompt_text Name: install or remove the plugin. Update: "
+               "list it in the update manager or not. Orange: changed; Save "
+               "applies it (after any running print)."]
+        # Short labels: "lanetag-nfc (LaneTag USB)" would make every
+        # row too wide for a phone.
+        labels = {r["name"]: r["title"].split(" (", 1)[0] for r in rows}
+        target = max(_label_width(t) for t in labels.values())
         for row in rows:
             name = row["name"]
             on = self._pending.get(("plugin", name), row["on"])
@@ -629,9 +660,12 @@ class FlsunPlugins:
                      else "success" if on else "secondary")
             ucolor = ("warning" if ("updates", name) in self._pending
                       else "success" if upd else "secondary")
+            # Mainsail sizes buttons to their label and centers each
+            # group, so pad the names to about the same width to line
+            # the rows up.
             out += [
                 "prompt_button_group_start",
-                f"prompt_button {row['title']}|"
+                f"prompt_button {_pad_label(labels[name], target)}|"
                 f"_FLSUN_PLUGIN_MENU_TOGGLE NAME={name}|{color}",
                 f"prompt_button Update: {'On' if upd else 'Off'}|"
                 f"_FLSUN_PLUGIN_MENU_UPDATES NAME={name}|{ucolor}",
