@@ -6,6 +6,13 @@ keeps the user's config/ across updates the way HelixScreen's own installer
 does, and restarts the screen. It also hands wlan0 to NetworkManager, which
 HelixScreen's Wi-Fi settings use, and back to FLSun's /etc/sw on removal.
 
+Like HelixScreen's own installer, the user's settings live in
+~/printer_data/config/helixscreen/ (editable from Mainsail and Fluidd), with
+links back from the install's config/. The screen runs in
+helixscreen.service, listed in moonraker.asvc, so Moonraker can stop and
+start it. Together that lets tools such as the HelixScreen Layout Editor
+replace settings.json through Moonraker alone.
+
 HelixScreen's releases have no T1 package, so the T1 runs the Centauri
 Carbon (cc1) one: a static armv7 build for the same 480x272 panel. That
 package's config/settings.json is the CC1's preset, so a fresh install gets
@@ -33,6 +40,24 @@ STARTBOOT_FLSUN = STARTBOOT + ".flsun"
 STATE_DIR = "/home/pi/helixscreen-state"
 CONFIG_BACKUP = "/home/pi/helixscreen-config.bak"
 SCREEN_UNIT = "flsun-screen"
+HELIX_UNIT = "helixscreen"
+UNIT_SRC = os.path.join(HOOKS_DIR, "helixscreen.service")
+UNIT_FILE = "/etc/systemd/system/helixscreen.service"
+ASVC = "/home/pi/printer_data/moonraker.asvc"
+PD_CONFIG = "/home/pi/printer_data/config"
+PD_HELIX = os.path.join(PD_CONFIG, "helixscreen")
+
+# From HelixScreen's installer (scripts/lib/installer/platform.sh,
+# HELIX_USER_CONFIG_FILES / _DIRS): the user's files, kept in printer_data.
+USER_FILES = [
+    "settings.json", "helixscreen.env", ".disabled_services", "tool_spools.json",
+    "pending_remap.json", "crash_history.json", "user_filaments.json",
+    ".webcams_backup.json", ".camera_migrated", ".klipper_includes",
+    ".k2cam_webcam_disabled", ".seeded_settings", ".platform_hook",
+    ".nginx_webcam_accesslog", ".nginx_remote_screen", ".remote_screen_route",
+    ".install_source",
+]
+USER_DIRS = ["custom_images", "themes", "printer_database.d"]
 
 # From HelixScreen's installer (scripts/lib/installer/release.sh): anything
 # else in the old config/ that the new release doesn't ship is carried over.
@@ -102,6 +127,7 @@ def _t1_settings(new_root, log):
     settings.setdefault("display", {}).update(T1_DISPLAY)
     settings.setdefault("input", {}).update(T1_INPUT)
     log("Setting up HelixScreen for the T1 Pro's screen")
+    path = os.path.realpath(path)  # write through a link into printer_data
     with open(path + ".tmp", "w") as f:
         json.dump(settings, f, indent=2)
     os.replace(path + ".tmp", path)
@@ -125,6 +151,69 @@ def _disable_self_update(new_root, log):
         f.write(env)
 
 
+def _own_pd():
+    """printer_data belongs to pi (Moonraker). apply_release's chown -R of a
+    root-owned install follows the config/ links, so set it back."""
+    if not os.path.isdir(PD_HELIX):
+        return
+    st = os.stat(PD_CONFIG)
+    for dirpath, dirnames, filenames in os.walk(PD_HELIX):
+        for name in [dirpath] + [os.path.join(dirpath, n) for n in dirnames + filenames]:
+            try:
+                os.lchown(name, st.st_uid, st.st_gid)
+            except OSError:
+                pass
+
+
+def _link_state(install_dir):
+    """(config dir, names that aren't linked into printer_data yet)."""
+    cfg = os.path.join(install_dir, "config")
+    if not os.path.isdir(cfg) or not os.path.isdir(PD_CONFIG):
+        return cfg, []
+    todo = []
+    for name in USER_FILES + USER_DIRS:
+        inst, pd = os.path.join(cfg, name), os.path.join(PD_HELIX, name)
+        if os.path.islink(inst):
+            if os.path.realpath(inst) != os.path.realpath(pd) or not os.path.lexists(pd):
+                todo.append(name)
+        elif os.path.lexists(inst) or os.path.lexists(pd):
+            todo.append(name)
+    return cfg, todo
+
+
+def _link_user_config(install_dir, log):
+    """Moves the user's files into printer_data and links them back, as
+    HelixScreen's installer does. A copy already in printer_data wins.
+    Returns True if anything changed."""
+    cfg, todo = _link_state(install_dir)
+    if not todo:
+        return False
+    os.makedirs(PD_HELIX, exist_ok=True)
+    for name in todo:
+        inst, pd = os.path.join(cfg, name), os.path.join(PD_HELIX, name)
+        if os.path.islink(inst):
+            os.remove(inst)
+        elif os.path.isdir(inst):
+            if not os.path.lexists(pd):
+                shutil.move(inst, pd)
+            else:
+                for sub in os.listdir(inst):
+                    if not os.path.lexists(os.path.join(pd, sub)):
+                        shutil.move(os.path.join(inst, sub), os.path.join(pd, sub))
+                shutil.rmtree(inst)
+        elif os.path.lexists(inst):
+            if not os.path.lexists(pd):
+                shutil.move(inst, pd)
+            else:
+                os.remove(inst)
+        if os.path.lexists(pd):
+            os.symlink(pd, inst)
+    _own_pd()
+    log("HelixScreen's settings are in %s (editable from Mainsail/Fluidd)"
+        % PD_HELIX)
+    return True
+
+
 def post_extract(spec, old_root, new_root, log):
     """Called with the new release unpacked beside the old install (if
     any), after persistent_files were copied over."""
@@ -136,6 +225,70 @@ def post_extract(spec, old_root, new_root, log):
         _keep_config(old_cfg, new_cfg)
     _t1_settings(new_root, log)
     _disable_self_update(new_root, log)
+    _link_user_config(new_root, log)
+
+
+# ------------------------------------------------- service for Moonraker
+
+def _install_unit(log):
+    """Installs helixscreen.service and lists it in moonraker.asvc.
+    Returns True if the unit changed."""
+    with open(UNIT_SRC) as f:
+        unit = f.read()
+    try:
+        with open(UNIT_FILE) as f:
+            changed = f.read() != unit
+    except FileNotFoundError:
+        changed = True
+    if changed:
+        with open(UNIT_FILE + ".tmp", "w") as f:
+            f.write(unit)
+        os.chmod(UNIT_FILE + ".tmp", 0o644)
+        os.replace(UNIT_FILE + ".tmp", UNIT_FILE)
+        subprocess.call(["systemctl", "daemon-reload"])
+        log("Installed helixscreen.service")
+    _set_asvc(True, log)
+    return changed
+
+
+def _set_asvc(present, log):
+    """Adds or removes helixscreen in moonraker.asvc. Moonraker reads the
+    list at startup, so it is restarted shortly after a change."""
+    try:
+        with open(ASVC) as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        if not present:
+            return
+        lines = []
+    has = HELIX_UNIT in (l.strip() for l in lines)
+    if has == present:
+        return
+    if present:
+        lines.append(HELIX_UNIT)
+    else:
+        lines = [l for l in lines if l.strip() != HELIX_UNIT]
+    with open(ASVC + ".tmp", "w") as f:
+        f.write("\n".join(lines) + "\n")
+    if os.path.exists(ASVC):
+        st = os.stat(ASVC)
+        os.chown(ASVC + ".tmp", st.st_uid, st.st_gid)
+        os.chmod(ASVC + ".tmp", st.st_mode & 0o777)
+    os.replace(ASVC + ".tmp", ASVC)
+    log("%s helixscreen %s moonraker.asvc; restarting Moonraker shortly"
+        % ("Added" if present else "Removed", "to" if present else "from"))
+    # Delayed, so a Moonraker-started update isn't cut off mid-run.
+    subprocess.call(["systemd-run", "--on-active=15", "--unit=flsun-asvc-moonraker-restart",
+                     "systemctl", "try-restart", "moonraker.service"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _remove_unit(log):
+    _set_asvc(False, log)
+    if os.path.exists(UNIT_FILE):
+        os.remove(UNIT_FILE)
+        subprocess.call(["systemctl", "daemon-reload"])
+        log("Removed helixscreen.service")
 
 
 # ------------------------------------------------------------------ screen
@@ -162,9 +315,10 @@ def _screen_pids(install_dir):
 
 
 def _stop_screen(install_dir):
-    for cmd in ("stop", "reset-failed"):
-        subprocess.call(["systemctl", cmd, SCREEN_UNIT + ".service"],
-                        stderr=subprocess.DEVNULL)
+    for unit in (HELIX_UNIT, SCREEN_UNIT):
+        for cmd in ("stop", "reset-failed"):
+            subprocess.call(["systemctl", cmd, unit + ".service"],
+                            stderr=subprocess.DEVNULL)
     for sig in (signal.SIGTERM, signal.SIGKILL):
         pids = _screen_pids(install_dir)
         if not pids:
@@ -178,10 +332,13 @@ def _stop_screen(install_dir):
 
 
 def _start_screen(log):
+    log("Starting the screen")
+    if _is_helix_script(STARTBOOT) and os.path.exists(UNIT_FILE):
+        subprocess.call(["systemctl", "start", HELIX_UNIT + ".service"])
+        return
     # Starts the screen as rc.local does at boot, after sourcing /etc/profile:
     # the stock TUI needs its Qt library paths. RemainAfterExit keeps the
     # stock TUI, which its start script backgrounds, from being killed.
-    log("Starting the screen")
     subprocess.call([
         "systemd-run", "--unit=" + SCREEN_UNIT, "-p", "RemainAfterExit=yes",
         "--description=Touchscreen (restarted by FLSUN_Updater)",
@@ -275,12 +432,25 @@ def _install_boot_script(log):
 def after_install(spec, log):
     """After a new install, an update or a rollback."""
     _install_boot_script(log)
-    _restart_screen(spec, log)
+    _install_unit(log)
+    _stop_screen(spec["abspath"])
+    _link_user_config(spec["abspath"], log)
+    _own_pd()
+    _start_screen(log)
 
 
 def at_boot(spec, log):
-    """On every FLSUN_Updater run while installed."""
-    if _install_boot_script(log):
+    """On every FLSUN_Updater run while installed. Moves an older install's
+    settings into printer_data with the screen stopped, so HelixScreen
+    doesn't save over them halfway."""
+    changed = _install_boot_script(log)
+    changed = _install_unit(log) or changed
+    if _link_state(spec["abspath"])[1]:
+        _stop_screen(spec["abspath"])
+        _link_user_config(spec["abspath"], log)
+        changed = True
+    _own_pd()
+    if changed:
         _restart_screen(spec, log)
 
 
@@ -289,11 +459,16 @@ def before_remove(spec, log):
     log("Setting the screen to start FLSun's stock screen at boot")
     shutil.copy2(STARTBOOT_FLSUN, STARTBOOT)
     _stop_screen(spec["abspath"])
+    _remove_unit(log)
     cfg = os.path.join(spec["abspath"], "config")
     if os.path.isdir(cfg):
         shutil.rmtree(CONFIG_BACKUP, ignore_errors=True)
-        shutil.copytree(cfg, CONFIG_BACKUP, symlinks=True)
+        # symlinks=False: copy what the links into printer_data point to.
+        shutil.copytree(cfg, CONFIG_BACKUP, symlinks=False,
+                        ignore_dangling_symlinks=True)
         log("HelixScreen's settings are kept in " + CONFIG_BACKUP)
+        if os.path.isdir(PD_HELIX):
+            log("They also stay in " + PD_HELIX + "; a reinstall picks them up")
     shutil.rmtree(STATE_DIR, ignore_errors=True)
     if os.path.exists(WIFI_SCRIPT):
         log("Handing Wi-Fi back to FLSun's screen")

@@ -1,0 +1,18 @@
+# Installed by FLSUN_Updater (hooks/helixscreen.py) as
+# /etc/systemd/system/helixscreen.service.
+#
+# HelixScreen runs inside this unit so Moonraker can stop and start it
+# (helixscreen is listed in moonraker.asvc). The unit isn't enabled: at boot
+# /etc/rc.local runs startboot.sh, which starts this unit, and the unit runs
+# startboot.sh again, which then starts HelixScreen's launcher.
+[Unit]
+Description=HelixScreen touchscreen (FLSUN_Updater)
+After=moonraker.service
+
+[Service]
+Type=simple
+ExecStart=/home/pi/qt/out_linux/startboot.sh
+KillMode=control-group
+TimeoutStopSec=15
+# HelixScreen's own watchdog restarts the app after a crash.
+Restart=no

@@ -78,6 +78,8 @@ HelixScreen recognizes the T1 Pro and uses its `flsun_t1` preset for heaters, fa
 
 - **Settings.** The CC1 package ships the CC1's settings. A new install gets the `flsun_t1` preset and the T1 Pro's display and touch settings instead. The touch controller is mounted sideways and reports the wrong range, so its axes are swapped and mapped explicitly (`input.touch_range` in `config/settings.json`). Your settings are kept on every update.
 - **Updates.** HelixScreen's in-app updater runs an installer that doesn't know the T1 Pro, so it is turned off (`HELIX_DISABLE_AUTO_UPDATES=1` in `config/helixscreen.env`). New releases arrive through the update manager.
+- **Settings location.** As with HelixScreen's own installer, your settings live in `~/printer_data/config/helixscreen/`, where Mainsail and Fluidd can edit them. `~/helixscreen/config/` links to them. Older installs are moved there automatically.
+- **Service.** The screen runs in `helixscreen.service`, which is listed in `moonraker.asvc`, so Moonraker (and Mainsail/Fluidd) can stop, start and restart it. Together with the settings location, this lets tools such as the [HelixScreen Layout Editor](https://github.com/DIEHARDave/helixscreen-layout-editor) change the screen without ssh.
 
 What to expect from a build made for another printer:
 

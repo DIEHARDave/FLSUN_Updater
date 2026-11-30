@@ -9,6 +9,12 @@
 HELIX_DIR=/home/pi/helixscreen
 
 if [ -x "$HELIX_DIR/bin/helix-launcher.sh" ]; then
+    # Run HelixScreen inside helixscreen.service so Moonraker can stop and
+    # start it. systemd sets INVOCATION_ID inside a unit; without it this is
+    # rc.local at boot, so hand over to the unit.
+    if [ -z "$INVOCATION_ID" ] && [ -f /etc/systemd/system/helixscreen.service ]; then
+        exec systemctl start --no-block helixscreen.service
+    fi
     # rc.local sources /etc/profile first, which carries the stock screen's
     # tslib LD_PRELOAD and Qt library paths. Keep them out of HelixScreen.
     unset LD_PRELOAD LD_LIBRARY_PATH QT_QPA_PLATFORM QT_QPA_GENERIC_PLUGINS QT_QPA_FB_TSLIB
