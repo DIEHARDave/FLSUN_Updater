@@ -10,9 +10,9 @@ HELIX_DIR=/home/pi/helixscreen
 
 if [ -x "$HELIX_DIR/bin/helix-launcher.sh" ]; then
     # Run HelixScreen inside helixscreen.service so Moonraker can stop and
-    # start it. systemd sets INVOCATION_ID inside a unit; without it this is
-    # rc.local at boot, so hand over to the unit.
-    if [ -z "$INVOCATION_ID" ] && [ -f /etc/systemd/system/helixscreen.service ]; then
+    # start it. The unit sets HELIX_FLSUN_UNIT=1; anywhere else (rc.local at
+    # boot, which is itself a systemd unit) hand over to it.
+    if [ -z "$HELIX_FLSUN_UNIT" ] && [ -f /etc/systemd/system/helixscreen.service ]; then
         exec systemctl start --no-block helixscreen.service
     fi
     # rc.local sources /etc/profile first, which carries the stock screen's
@@ -25,4 +25,7 @@ if [ -x "$HELIX_DIR/bin/helix-launcher.sh" ]; then
 fi
 
 # HelixScreen missing: start the stock screen instead of leaving it blank.
+# Not from inside helixscreen.service: rc.local does that, and the stock
+# screen backgrounds itself, which would end (and kill) the unit.
+[ -n "$HELIX_FLSUN_UNIT" ] && exit 0
 exec /home/pi/qt/out_linux/startboot.sh.flsun

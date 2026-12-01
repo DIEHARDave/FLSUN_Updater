@@ -153,7 +153,10 @@ def _disable_self_update(new_root, log):
 
 def _own_pd():
     """printer_data belongs to pi (Moonraker). apply_release's chown -R of a
-    root-owned install follows the config/ links, so set it back."""
+    root-owned install follows the config/ links, so set it back. FLSun
+    ships printer_data/config as 777; HelixScreen's launcher (root) skips
+    helixscreen.env when its folder is group- or world-writable, so those
+    write bits come off here."""
     if not os.path.isdir(PD_HELIX):
         return
     st = os.stat(PD_CONFIG)
@@ -161,6 +164,10 @@ def _own_pd():
         for name in [dirpath] + [os.path.join(dirpath, n) for n in dirnames + filenames]:
             try:
                 os.lchown(name, st.st_uid, st.st_gid)
+                if not os.path.islink(name):
+                    mode = os.stat(name).st_mode & 0o7777
+                    if mode & 0o022:
+                        os.chmod(name, mode & ~0o022)
             except OSError:
                 pass
 
@@ -247,6 +254,11 @@ def _install_unit(log):
         os.replace(UNIT_FILE + ".tmp", UNIT_FILE)
         subprocess.call(["systemctl", "daemon-reload"])
         log("Installed helixscreen.service")
+    # Enabled so it is loaded at boot; Moonraker lists only loaded units.
+    if subprocess.call(["systemctl", "is-enabled", "--quiet", HELIX_UNIT + ".service"]) != 0:
+        subprocess.call(["systemctl", "enable", HELIX_UNIT + ".service"],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        changed = True
     _set_asvc(True, log)
     return changed
 
@@ -286,6 +298,8 @@ def _set_asvc(present, log):
 def _remove_unit(log):
     _set_asvc(False, log)
     if os.path.exists(UNIT_FILE):
+        subprocess.call(["systemctl", "disable", HELIX_UNIT + ".service"],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.remove(UNIT_FILE)
         subprocess.call(["systemctl", "daemon-reload"])
         log("Removed helixscreen.service")

@@ -2,17 +2,23 @@
 # /etc/systemd/system/helixscreen.service.
 #
 # HelixScreen runs inside this unit so Moonraker can stop and start it
-# (helixscreen is listed in moonraker.asvc). The unit isn't enabled: at boot
-# /etc/rc.local runs startboot.sh, which starts this unit, and the unit runs
-# startboot.sh again, which then starts HelixScreen's launcher.
+# (helixscreen is listed in moonraker.asvc). The unit is enabled so systemd
+# loads it at boot: Moonraker only lists units that are loaded when it
+# starts. /etc/rc.local still runs startboot.sh at boot; outside this unit
+# that script just starts the unit (a no-op once it runs), and inside it
+# (HELIX_FLSUN_UNIT=1) it starts HelixScreen's launcher.
 [Unit]
 Description=HelixScreen touchscreen (FLSUN_Updater)
 After=moonraker.service
 
 [Service]
 Type=simple
+Environment=HELIX_FLSUN_UNIT=1
 ExecStart=/home/pi/qt/out_linux/startboot.sh
 KillMode=control-group
 TimeoutStopSec=15
 # HelixScreen's own watchdog restarts the app after a crash.
 Restart=no
+
+[Install]
+WantedBy=multi-user.target
