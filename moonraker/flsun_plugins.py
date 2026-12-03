@@ -648,7 +648,7 @@ class FlsunPlugins:
                "prompt_text Name: install or remove the plugin. Update: "
                "list it in the update manager or not. Orange: changed; Save "
                "applies it (after any running print)."]
-        # Short labels: "lanetag-nfc (LaneTag USB)" would make every
+        # Short labels: "lanetag-nfc (LaneTag for Klipper)" would make every
         # row too wide for a phone.
         labels = {r["name"]: r["title"].split(" (", 1)[0] for r in rows}
         target = max(_label_width(t) for t in labels.values())
