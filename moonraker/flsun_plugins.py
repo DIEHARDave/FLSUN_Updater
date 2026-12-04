@@ -60,9 +60,10 @@ STATE = pathlib.Path("~/printer_data/flsun_updater_state.json").expanduser()
 # This file is a symlink into the FLSUN_Updater repo; the registry is there.
 REGISTRY = (pathlib.Path(__file__).resolve().parent.parent
             / "extra_plugins.moonraker.conf")
-# The screen endpoints never switch these: turning them off from the
-# screen would take the screen away. PLUGINS and ENABLE_PLUGIN still can.
-SCREEN_PROTECTED = ("helixscreen",)
+# The screen endpoints never list or switch these: turning them off from
+# the screen would take the screen, or FLSUN_Updater itself, away. PLUGINS
+# and ENABLE_PLUGIN still can switch HelixScreen.
+SCREEN_PROTECTED = ("helixscreen", "flsun_updater")
 # Listed, but the screen can't turn itself off: the endpoint refuses to
 # set these to no.
 SCREEN_SELF = ("helix-plugin-manager",)
@@ -701,8 +702,8 @@ class FlsunPlugins:
         enabled = web_request.get_boolean("enabled")
         if name in SCREEN_PROTECTED:
             raise self.server.error(
-                f"{name} runs the screen: switch it with PLUGINS in Mainsail "
-                "or Fluidd", 403)
+                f"{name} can't be switched from the screen: use Mainsail or "
+                "Fluidd", 403)
         if name in SCREEN_SELF and not enabled:
             raise self.server.error(
                 f"{name} is the screen's plugin manager: turn it off with "
