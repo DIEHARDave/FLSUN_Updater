@@ -1319,7 +1319,33 @@ def ensure_macros():
         give_to_user(printer_cfg)
         log("Added the plugin macros to printer.cfg")
         changed = True
-    return changed
+    return changed or macros_missing()
+
+
+def macros_missing():
+    """True if Klipper runs without a macro the macros file defines: an
+    update added one, and the file is a link, so nothing else changed.
+    False when Klipper can't be asked."""
+    with open(MACROS_SRC) as f:
+        wanted = set(m.lower() for m in re.findall(
+            r"^\[gcode_macro\s+(\S+)\]", f.read(), re.M))
+    deadline = time.time() + 60
+    while True:
+        try:
+            loaded = moonraker("GET", "/printer/objects/list")["objects"]
+            break
+        except (OSError, ValueError, KeyError):
+            # Klipper not ready yet, or Moonraker restarting.
+            if time.time() > deadline:
+                return False
+            time.sleep(5)
+    have = set(o.split(None, 1)[1].lower() for o in loaded
+               if o.startswith("gcode_macro "))
+    missing = sorted(wanted - have)
+    if missing:
+        log("Klipper hasn't loaded the new plugin macros yet: "
+            + ", ".join(m.upper() for m in missing))
+    return bool(missing)
 
 
 def sync_plugins():

@@ -874,10 +874,11 @@ class FlsunPlugins:
                       "logs/flsun_updater.log, and Moonraker restarts if "
                       "the update manager changes.")
 
-    def _remote_web(self, default: str = "") -> None:
+    def _remote_web(self, default: str = "", confirm: int = 0) -> None:
         """WEB: swaps Mainsail and Fluidd between ports 80 and 81, or puts
-        the one named on port 80. Saves [web] port_80 in flsun_plugins.cfg,
-        and FLSUN_Updater's run moves the nginx sites."""
+        the one named on port 80. A window says what happens and how to
+        reload the page; its OK (confirm=1) saves [web] port_80 in
+        flsun_plugins.cfg, and FLSUN_Updater's run moves the nginx sites."""
         uis = ("mainsail", "fluidd")
         wanted = str(default).strip().lower()
         if wanted and wanted not in uis:
@@ -908,9 +909,28 @@ class FlsunPlugins:
             wanted = uis[1] if current == uis[0] else uis[0]
         other = uis[1] if wanted == uis[0] else uis[0]
         if wanted == current and at is not None:
+            if confirm:
+                self._prompt("prompt_end")
             self._respond(f"{wanted.capitalize()} is already on port 80, "
                           f"{other.capitalize()} on port 81")
             return
+        new, old = wanted.capitalize(), other.capitalize()
+        if not confirm:
+            self._prompt(
+                "prompt_begin Swap web interfaces",
+                f"prompt_text {new} moves to port 80 (http://<printer-ip>) "
+                f"and {old} to port 81 (http://<printer-ip>:81).",
+                "prompt_text After you press OK, wait a few seconds, then "
+                "reload the page with a hard refresh: Ctrl+F5 on Windows "
+                "and Linux, Cmd+Shift+R on a Mac. A normal refresh may "
+                "still show the old interface from the browser's cache.",
+                f"prompt_footer_button OK|_FLSUN_WEB_APPLY DEFAULT={wanted}"
+                "|primary",
+                "prompt_footer_button Cancel|_FLSUN_PLUGIN_MENU_CLOSE"
+                "|secondary",
+                "prompt_show")
+            return
+        self._prompt("prompt_end")
         entry = f"port_80: {wanted}"
         if at is not None:
             lines[at] = entry
@@ -920,10 +940,9 @@ class FlsunPlugins:
             lines += ["", "[web]", entry]
         # Saving the file starts flsun_updater.service (flsun_updater.path).
         SELECTION.write_text("\n".join(lines) + "\n")
-        self._respond(f"{wanted.capitalize()} moves to port 80 "
-                      f"(http://<printer-ip>), {other.capitalize()} to port "
-                      "81, in a few seconds. Reload the page; this one will "
-                      f"show {wanted.capitalize()}.")
+        self._respond(f"{new} moves to port 80 (http://<printer-ip>), "
+                      f"{old} to port 81, in a few seconds. Then reload "
+                      "with Ctrl+F5 (Mac: Cmd+Shift+R).")
 
     def _remote_list(self) -> None:
         lines, found = self._read_choices()

@@ -183,7 +183,9 @@ WEB                    swap Mainsail and Fluidd
 WEB DEFAULT=fluidd     put Fluidd on port 80 (DEFAULT=mainsail puts Mainsail back)
 ```
 
-The choice is saved as `port_80` in the `[web]` section of `flsun_plugins.cfg`, so you can also set it there. It stays after reboots and updates, and the ports switch a few seconds after the change; reload the page. Removing the `fluidd` plugin gives port 80 back to Mainsail.
+WEB opens a window that says which interface goes where; **OK** makes the change, **Cancel** leaves it. A few seconds after OK, reload the page with a hard refresh (**Ctrl+F5** on Windows and Linux, **Cmd+Shift+R** on a Mac), since a normal refresh may show the old interface from the browser's cache.
+
+The choice is saved as `port_80` in the `[web]` section of `flsun_plugins.cfg`, so you can also set it there. It stays after reboots and updates. Removing the `fluidd` plugin gives port 80 back to Mainsail.
 
 From SSH, `~/FLSUN_Updater/flsun_updater.py list` shows the plugins, and `sudo ~/FLSUN_Updater/flsun_updater.py run` applies `flsun_plugins.cfg` and runs the repairs.
 
