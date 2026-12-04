@@ -65,7 +65,7 @@ The other plugins don't depend on each other and can be turned on in any order:
 - `flsun_timelapse` and `flsun_remote_screen` make the same system fixes, so whichever comes first does them. Timelapse and pushraker use the printer's camera, and the Screen webcam that `flsun_remote_screen` adds is listed after it.
 - `flsun_theme` gives Fluidd an FLSUN theme preset when `fluidd` is installed, before or after the theme, and puts it back after each Fluidd update.
 - `flsun_macros` works with FLSun's Klipper and with `flsun_klipper`, which uses an upstream version of its pause-at-layer macros automatically.
-- `flsun_remote_screen` follows whichever screen is running: FLSun's or `helixscreen`.
+- `flsun_remote_screen` is for FLSun's stock screen only. Installing `helixscreen` turns it off and turns on HelixScreen's own screen sharing instead (once: turned off on the screen later, it stays off). Removing `helixscreen` turns `flsun_remote_screen` back on.
 
 ### HelixScreen on the T1 Pro uses the Centauri Carbon build
 

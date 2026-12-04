@@ -46,6 +46,11 @@ UNIT_FILE = "/etc/systemd/system/helixscreen.service"
 ASVC = "/home/pi/printer_data/moonraker.asvc"
 PD_CONFIG = "/home/pi/printer_data/config"
 PD_HELIX = os.path.join(PD_CONFIG, "helixscreen")
+REMOTE_SCREEN_DIR = "/home/pi/FLSUN_RemoteScreen"
+SHARE_MARKER = os.path.join(PD_HELIX, ".flsun_screen_sharing")
+RS_UNIT = "flsun_remote_screen"
+RS_UNIT_SRC = os.path.join(REMOTE_SCREEN_DIR, "system", RS_UNIT + ".service")
+RS_UNIT_FILE = "/etc/systemd/system/%s.service" % RS_UNIT
 
 # From HelixScreen's installer (scripts/lib/installer/platform.sh,
 # HELIX_USER_CONFIG_FILES / _DIRS): the user's files, kept in printer_data.
@@ -219,6 +224,110 @@ def _link_user_config(install_dir, log):
     log("HelixScreen's settings are in %s (editable from Mainsail/Fluidd)"
         % PD_HELIX)
     return True
+
+
+def _share_state():
+    """(settings path, settings, printer entry) when HelixScreen's screen
+    sharing should be turned on for FLSUN_RemoteScreen, else None.
+
+    FLSUN_RemoteScreen stands down while HelixScreen serves the screen
+    itself, so with both installed the sharing is turned on once. The marker
+    keeps a later choice made on the screen (sharing off) from being undone;
+    FLSUN_RemoteScreen then serves the screen again."""
+    if not os.path.isdir(REMOTE_SCREEN_DIR) or os.path.exists(SHARE_MARKER):
+        return None
+    path = os.path.realpath(os.path.join(PD_HELIX, "settings.json"))
+    try:
+        with open(path) as f:
+            settings = json.load(f)
+    except (OSError, ValueError):
+        return None
+    printers = settings.get("printers")
+    if not isinstance(printers, dict):
+        return None  # not set up yet; HelixScreen's first run makes it
+    printer = printers.get(settings.get("active_printer_id") or "default")
+    if not isinstance(printer, dict):
+        return None
+    share = printer.get("remote_screen")
+    if isinstance(share, dict) and share.get("enabled") and share.get("control"):
+        _mark_shared()  # already on: nothing to change, no restart
+        return None
+    return path, settings, printer
+
+
+def _mark_shared():
+    with open(SHARE_MARKER, "w") as f:
+        f.write("HelixScreen screen sharing was turned on for"
+                " FLSUN_RemoteScreen. Delete this file to have FLSUN_Updater"
+                " turn it on again.\n")
+
+
+def _share_screen(log):
+    """Turns on HelixScreen's screen sharing, with control. Call with the
+    screen stopped, so HelixScreen doesn't save over it."""
+    state = _share_state()
+    if state is None:
+        return
+    path, settings, printer = state
+    share = printer.get("remote_screen")
+    if not isinstance(share, dict):
+        share = printer["remote_screen"] = {}
+    log("Turning on HelixScreen's screen sharing; FLSUN_RemoteScreen"
+        " hands /screen/ over to it")
+    share["enabled"] = share["control"] = True
+    shutil.copy2(path, path + ".pre-screen-sharing")
+    with open(path + ".tmp", "w") as f:
+        json.dump(settings, f, indent=2)
+    os.replace(path + ".tmp", path)
+    _mark_shared()
+
+
+def _remote_screen_unit():
+    """Copies FLSUN_RemoteScreen's service unit into place if it changed:
+    older installs lack the exit status that keeps it stopped."""
+    if not os.path.isfile(RS_UNIT_SRC):
+        return False
+    try:
+        with open(RS_UNIT_SRC, "rb") as f:
+            new = f.read()
+        with open(RS_UNIT_FILE, "rb") as f:
+            same = f.read() == new
+    except OSError:
+        same = False
+    if not same:
+        shutil.copyfile(RS_UNIT_SRC, RS_UNIT_FILE)
+        os.chmod(RS_UNIT_FILE, 0o644)
+        subprocess.call(["systemctl", "daemon-reload"])
+    return True
+
+
+def _remote_screen(helix, log):
+    """FLSUN_RemoteScreen is for FLSun's stock screen only: HelixScreen
+    shares the screen itself. With HelixScreen installed its service is
+    turned off; it starts once, takes its Screen webcam out of the
+    dashboard and exits for good. Without, it is turned back on."""
+    if not _remote_screen_unit():
+        return
+    unit = RS_UNIT + ".service"
+    enabled = subprocess.call(["systemctl", "is-enabled", "--quiet", unit],
+                              stderr=subprocess.DEVNULL) == 0
+    if helix and enabled:
+        log("Turning off FLSUN_RemoteScreen: HelixScreen shares the screen")
+        subprocess.call(["systemctl", "disable", unit],
+                        stderr=subprocess.DEVNULL)
+        # A release from before this exits only once it knows HelixScreen.
+        try:
+            with open(os.path.join(REMOTE_SCREEN_DIR, "server",
+                                   "remote_screen.py")) as f:
+                knows = "EXIT_HELIXSCREEN" in f.read()
+        except OSError:
+            knows = False
+        subprocess.call(["systemctl", "restart" if knows else "stop", unit])
+    elif not helix and not enabled:
+        log("Turning FLSUN_RemoteScreen back on for FLSun's screen")
+        subprocess.call(["systemctl", "enable", unit],
+                        stderr=subprocess.DEVNULL)
+        subprocess.call(["systemctl", "restart", unit])
 
 
 def post_extract(spec, old_root, new_root, log):
@@ -449,8 +558,10 @@ def after_install(spec, log):
     _install_unit(log)
     _stop_screen(spec["abspath"])
     _link_user_config(spec["abspath"], log)
+    _share_screen(log)
     _own_pd()
     _start_screen(log)
+    _remote_screen(True, log)
 
 
 def at_boot(spec, log):
@@ -459,13 +570,15 @@ def at_boot(spec, log):
     doesn't save over them halfway."""
     changed = _install_boot_script(log)
     changed = _install_unit(log) or changed
-    if _link_state(spec["abspath"])[1]:
+    if _link_state(spec["abspath"])[1] or _share_state():
         _stop_screen(spec["abspath"])
         _link_user_config(spec["abspath"], log)
+        _share_screen(log)
         changed = True
     _own_pd()
     if changed:
         _restart_screen(spec, log)
+    _remote_screen(True, log)
 
 
 def before_remove(spec, log):
@@ -490,3 +603,4 @@ def before_remove(spec, log):
         os.remove(WIFI_SCRIPT)
     if not _is_helix_script(STARTBOOT):
         _start_screen(log)
+    _remote_screen(False, log)
