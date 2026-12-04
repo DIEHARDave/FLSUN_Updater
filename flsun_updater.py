@@ -846,8 +846,8 @@ def is_plugin_repo(url, p):
 
 # FLSUN_Updater itself: its entry is in flsun_updater.conf, which install.sh
 # copies once, and the registry never lists it.
-SELF_ORIGIN = "https://github.com/DIEHARDave/FLSUN_Updater.git"
-SELF_FORMER_ORIGINS = []
+SELF_ORIGIN = "https://github.com/DIEHARDave/deltakit-updater.git"
+SELF_FORMER_ORIGINS = ["https://github.com/DIEHARDave/FLSUN_Updater.git"]
 
 
 def renamed_repos():
@@ -913,11 +913,35 @@ def move_copied_entry(name, origin, former):
     return changed
 
 
+def linked_entry_origin(name):
+    """origin: of the plugin's own [update_manager name] entry if that file
+    is a link into its repo (it changes only when the plugin updates), else
+    None."""
+    own = own_update_file(name)
+    if not own or not os.path.islink(own):
+        return None
+    with open(own, errors="replace") as f:
+        lines = f.read().split("\n")
+    block = update_block(lines, name, False) or update_block(lines, name, True)
+    for line in lines[block[0]:block[1]] if block else []:
+        m = re.match(r"^#?\s*origin\s*[:=]\s*(\S+)\s*$", line)
+        if m:
+            return m.group(1)
+    return None
+
+
 def fix_renamed_repos():
     changed = False
     for name, path, origin, former in renamed_repos():
-        changed = move_clone(path, origin, former) or changed
         changed = move_copied_entry(name, origin, former) or changed
+        linked = linked_entry_origin(name)
+        if linked and any(same_repo(linked, u) for u in former):
+            # Its own entry still names the old URL; moving the clone now
+            # would make Moonraker flag it. Once the plugin's update brings
+            # the new URL, Moonraker follows GitHub's redirect and moves the
+            # clone itself (or the next run here does).
+            continue
+        changed = move_clone(path, origin, former) or changed
     if changed:
         # Moonraker read the old remotes and entries at its start.
         restart_service("moonraker")

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Listed plugins install with full `sudo` rights on everyone's printer, so each one is reviewed first. See [docs/adding-plugins.md](https://github.com/DIEHARDave/FLSUN_Updater/blob/main/docs/adding-plugins.md) for what a plugin needs.
+        Listed plugins install with full `sudo` rights on everyone's printer, so each one is reviewed first. See [docs/adding-plugins.md](https://github.com/DIEHARDave/deltakit-updater/blob/main/docs/adding-plugins.md) for what a plugin needs.
   - type: input
     id: repo
     attributes:

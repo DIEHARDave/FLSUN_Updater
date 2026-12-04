@@ -5,7 +5,9 @@
   </picture>
 </p>
 
-# FLSUN_Updater
+# DeltaKit Updater (deltakit-updater)
+
+*Formerly FLSUN_Updater. Part of DeltaKit, the plugin family for the FLSun T1 and T1 Pro. Folder, plugin and macro names on the printer are unchanged.*
 
 > **Parts:** the printers, boards, readers and other gear that go with this project are listed at [projects.die-hard.net/gear](https://projects.die-hard.net/gear) (Amazon affiliate links).
 
@@ -13,15 +15,15 @@ Installs, updates and removes plugins for the **FLSun T1 Pro and T1** from Mains
 
 ## The regular T1 (not Pro): fully supported
 
-**Tested on a regular T1 by a T1 owner** ([#1](https://github.com/DIEHARDave/FLSUN_Updater/issues/1)), running the standard T1 Pro config since the first release:
+**Tested on a regular T1 by a T1 owner** ([#1](https://github.com/DIEHARDave/deltakit-updater/issues/1)), running the standard T1 Pro config since the first release:
 
 - **Works:** FLSUN_Updater's own fixes, HelixScreen and all the plugins.
 - **Pro-only features do nothing:** the T1 has no chamber light or other Pro extras, so the macros for them have nothing to switch. Nothing breaks.
-- **Flashing the mainboard works on a T1** (FLSUN_klipper's [mcu/](https://github.com/DIEHARDave/FLSUN_klipper/tree/main/mcu)), confirmed 2026-11-16. The T1's mainboard has no bootloader, unlike the T1 Pro's, so the same guided script (`sudo python3 ~/FLSUN_klipper/mcu/mcu_update.py`) detects it and uses a T1-specific path. After the flash, the ADXL345 and `MEASURING_RESONANCES` work as on the T1 Pro. See [FLSUN_klipper's T1 notes](https://github.com/DIEHARDave/FLSUN_klipper/blob/main/mcu/README.md#the-regular-t1-no-bootloader).
+- **Flashing the mainboard works on a T1** (FLSUN_klipper's [mcu/](https://github.com/DIEHARDave/deltakit-klipper/tree/main/mcu)), confirmed 2026-11-16. The T1's mainboard has no bootloader, unlike the T1 Pro's, so the same guided script (`sudo python3 ~/FLSUN_klipper/mcu/mcu_update.py`) detects it and uses a T1-specific path. After the flash, the ADXL345 and `MEASURING_RESONANCES` work as on the T1 Pro. See [FLSUN_klipper's T1 notes](https://github.com/DIEHARDave/deltakit-klipper/blob/main/mcu/README.md#the-regular-t1-no-bootloader).
 
 The T1 and the T1 Pro run the same system image and report the same board (`cat /proc/device-tree/model` gives `Rockchip RV1126 EVB DDR3 V13 Board flsun` on both), so FLSUN_Updater can't tell them apart and doesn't need to.
 
-**If you have a T1, reports are welcome**, especially of a T1 rollback (not tried on real hardware yet), by [opening an issue](https://github.com/DIEHARDave/FLSUN_Updater/issues/new).
+**If you have a T1, reports are welcome**, especially of a T1 rollback (not tried on real hardware yet), by [opening an issue](https://github.com/DIEHARDave/deltakit-updater/issues/new).
 
 ## What it fixes
 
@@ -36,7 +38,7 @@ FLSun's system image can't reach GitHub as shipped, and its update manager can't
 - **`sudo: unable to resolve host`.** The printer's hostname is added to `/etc/hosts`.
 - **Failed services.** Three of FLSun's services fail at every boot and show in `systemctl --failed`: `adbd` (FLSun deleted its script), `monitor` (FLSun's `/etc/monitor` has a syntax error, so it never runs) and `systemd-modules-load` (`/etc/modules` lists Raspberry Pi drivers this board doesn't have). The first two are disabled and the driver lines are commented out, with the original kept as `/etc/modules.flsun`. Each is only changed while it's broken, so if a FLSun firmware update fixes one, it's left alone.
 - **Camera error log filling the drive.** FLSun's nginx config has `error_log off;` in its webcam locations, but nginx has no `off` setting there: it writes to a file named `/usr/share/nginx/off` instead. Whenever the camera is unplugged or restarting, every snapshot request adds a line, about 30 MB a day, and nothing ever rotates or removes it (it can reach hundreds of MB). The lines are changed to `error_log /dev/null crit;` and the file is deleted.
-- **Old Klipper logs.** FLSun's Klipper leaves `klippy.log.1` to `.3` (150 MB) behind, and upstream Klipper ([FLSUN_klipper](https://github.com/DIEHARDave/FLSUN_klipper)) never removes them. FLSun's boot script empties the whole logs folder once it passes 200 MB, so they cost you your current logs too. Numbered logs not written in a week are deleted.
+- **Old Klipper logs.** FLSun's Klipper leaves `klippy.log.1` to `.3` (150 MB) behind, and upstream Klipper ([FLSUN_klipper](https://github.com/DIEHARDave/deltakit-klipper)) never removes them. FLSun's boot script empties the whole logs folder once it passes 200 MB, so they cost you your current logs too. Numbered logs not written in a week are deleted.
 - **Old config backups.** Every `SAVE_CONFIG` (calibration, bed mesh, PID tune...) makes Klipper copy your config to `printer-YYYYMMDD_HHMMSS.cfg`, and nothing ever removes them; the T1 arrives with dozens from FLSun's factory calibration, which clutter the config list in Mainsail and Fluidd. Only the newest 5 of each config (`printer.cfg`, `printer_upstream.cfg`, ...) are kept.
 
 ## Plugins
@@ -45,19 +47,19 @@ The plugin list is [extra_plugins.moonraker.conf](extra_plugins.moonraker.conf):
 
 | Plugin | What it does |
 | --- | --- |
-| `flsun_timelapse` | [FLSUN_Timelapse](https://github.com/DIEHARDave/FLSUN_Timelapse): timelapse videos in Mainsail with no need for FLSun phone app to retrive videos. |
-| `flsun_remote_screen` | [FLSUN_RemoteScreen](https://github.com/DIEHARDave/FLSUN_RemoteScreen): view and control the touchscreen from a browser at `http://<printer-ip>/screen/` |
+| `flsun_timelapse` | [FLSUN_Timelapse](https://github.com/DIEHARDave/deltakit-timelapse): timelapse videos in Mainsail with no need for FLSun phone app to retrive videos. |
+| `flsun_remote_screen` | [FLSUN_RemoteScreen](https://github.com/DIEHARDave/deltakit-remotescreen): view and control the touchscreen from a browser at `http://<printer-ip>/screen/` |
 | `flsun_notify` | **Retired**, use `diehard-pushraker`. [FLSUN_notify](https://github.com/DIEHARDave/FLSUN_notify) is archived. It keeps working where it's installed, and it stays listed there so you can turn it off: set `flsun_notify: no` and `diehard-pushraker: yes`. Once removed, it is no longer listed. |
-| `flsun_macros` | [FLSUN_Macros](https://github.com/DIEHARDave/FLSUN_Macros): `PRINT_START` and `PRINT_END` (heat soak and Z offset per material, a bed mesh per bed temperature, a prime line), pause at layer (`SET_PAUSE_AT_LAYER`), and macros for filament, PID tuning and the chamber light. The Orca profile below needs it. |
-| `flsun_theme` | [FLSUN_theme](https://github.com/DIEHARDave/FLSUN_theme): FLSun's theme (logo and backgrounds) for Mainsail, and as the FLSUN theme in Fluidd; your previous theme folders are backed up and put back when you disable it |
+| `flsun_macros` | [FLSUN_Macros](https://github.com/DIEHARDave/deltakit-macros): `PRINT_START` and `PRINT_END` (heat soak and Z offset per material, a bed mesh per bed temperature, a prime line), pause at layer (`SET_PAUSE_AT_LAYER`), and macros for filament, PID tuning and the chamber light. The Orca profile below needs it. |
+| `flsun_theme` | [FLSUN_theme](https://github.com/DIEHARDave/deltakit-theme): FLSun's theme (logo and backgrounds) for Mainsail, and as the FLSUN theme in Fluidd; your previous theme folders are backed up and put back when you disable it |
 | `fluidd` | [Fluidd](https://github.com/fluidd-core/fluidd) at `http://<printer-ip>:81`, beside Mainsail on port 80, from Fluidd's own releases. Both show the same cameras, and FLSUN_RemoteScreen's `/screen/` works in both. |
-| `flsun_moonraker` | [FLSUN_moonraker](https://github.com/DIEHARDave/FLSUN_moonraker): current upstream Moonraker in place of FLSun's 2023 version, updated from the update manager afterwards. It installs Python 3.13 beside the system's 3.7 and puts back the compiler FLSun removed. The install takes about 10 minutes, and Moonraker is down for the last minute. |
-| `flsun_klipper` | [FLSUN_klipper](https://github.com/DIEHARDave/FLSUN_klipper): current upstream Klipper (v0.13 and v0.14) in place of FLSun's 2022 fork, without flashing the mainboard. FLSun's Klipper stays installed beside it, and one command switches between them. Needs `flsun_moonraker` (see below). |
+| `flsun_moonraker` | [FLSUN_moonraker](https://github.com/DIEHARDave/deltakit-moonraker): current upstream Moonraker in place of FLSun's 2023 version, updated from the update manager afterwards. It installs Python 3.13 beside the system's 3.7 and puts back the compiler FLSun removed. The install takes about 10 minutes, and Moonraker is down for the last minute. |
+| `flsun_klipper` | [FLSUN_klipper](https://github.com/DIEHARDave/deltakit-klipper): current upstream Klipper (v0.13 and v0.14) in place of FLSun's 2022 fork, without flashing the mainboard. FLSun's Klipper stays installed beside it, and one command switches between them. Needs `flsun_moonraker` (see below). |
 | `flsun_pushraker` | **Retired**, use `diehard-pushraker`. [FLSUN_pushraker](https://github.com/DIEHARDave/FLSUN_pushraker) is archived. It keeps working where it's installed, and it stays listed there so you can turn it off (once removed, it is no longer listed): set `flsun_pushraker: no` and `diehard-pushraker: yes` (in one go is fine: the old one is removed first). Your notification settings carry over. |
 | `diehard-pushraker` | [diehard-pushraker](https://github.com/DIEHARDave/diehard-pushraker): push notifications from [pushraker](https://github.com/noon92/pushraker) with a camera snapshot to ntfy, Pushover, Gotify, Telegram, Discord, a webhook or email, for print start, pause, progress, first layer, complete, cancel, faults and more, plus Discord status cards and a daily update notice with update buttons. Set up on its own page at `http://<printer-ip>/notifications/` (also on Fluidd's port 81), with no restart. Needs `flsun_moonraker`. The same plugin runs on Kiln OS and Zmod. |
 | `lanetag-nfc` | [lanetag-nfc](https://github.com/DIEHARDave/lanetag-klipper) (LaneTag USB, formerly FLSUN_NFC): NFC/RFID filament tags (Spoolman, OpenPrintTag, OpenSpool, Bambu, Creality, Snapmaker and more) from a USB reader (PN532, ACR122U, ...) or a [LaneTag](https://github.com/DIEHARDave/LaneTag) Wi-Fi reader. Scan a spool and it becomes Moonraker's active Spoolman spool, and its material and color go to lane_data for OrcaSlicer and HelixScreen. Works with FLSun's Klipper and with `flsun_klipper`. |
 | `flsun_nfc` | Retired: moved to `lanetag-nfc`, which replaces it at the next update with the same settings. |
-| `flsun_afc` | [FLSUN_AFC](https://github.com/DIEHARDave/FLSUN_AFC): **experimental, testers wanted.** The full [AFC-Klipper-Add-On](https://github.com/AFCProject/AFC-Klipper-Add-On) for filament changers (BoxTurtle, NightOwl, HTLF, Claymore, QuattroBox, OpenAMS, ViViD, EMU). Pick the unit in `flsun_afc_unit.conf`; AFC switches on once the unit board is plugged in. Needs `flsun_klipper`. |
+| `flsun_afc` | [FLSUN_AFC](https://github.com/DIEHARDave/deltakit-afc): **experimental, testers wanted.** The full [AFC-Klipper-Add-On](https://github.com/AFCProject/AFC-Klipper-Add-On) for filament changers (BoxTurtle, NightOwl, HTLF, Claymore, QuattroBox, OpenAMS, ViViD, EMU). Pick the unit in `flsun_afc_unit.conf`; AFC switches on once the unit board is plugged in. Needs `flsun_klipper`. |
 | `helixscreen` | [HelixScreen](https://github.com/prestonbrown/helixscreen) in place of FLSun's stock screen (beta), from HelixScreen's own releases. They have no T1 Pro package, so it installs the Centauri Carbon one (`helixscreen-cc1.zip`, built for the same CPU and screen) and sets it up for the T1. HelixScreen's in-app updater is turned off; updates come from the update manager. |
 
 ### Plugins that depend on each other
@@ -102,7 +104,7 @@ An OrcaSlicer printer profile for the T1 Pro set up for these plugins: **https:/
 
 Its start and end G-code call `PRINT_START` and `PRINT_END` from `flsun_macros`, so turn that plugin on before printing with it. It also reports layers (`SET_PRINT_STATS_INFO`), which pause at layer and FLSUN_klipper's power loss recovery use, and takes timelapse frames for `flsun_timelapse`.
 
-To ask for another plugin, [open a plugin request](https://github.com/DIEHARDave/FLSUN_Updater/issues/new?template=plugin_request.yml). Plugin authors: see [docs/adding-plugins.md](docs/adding-plugins.md).
+To ask for another plugin, [open a plugin request](https://github.com/DIEHARDave/deltakit-updater/issues/new?template=plugin_request.yml). Plugin authors: see [docs/adding-plugins.md](docs/adding-plugins.md).
 
 ## Install
 
@@ -110,9 +112,9 @@ SSH into the printer as `pi` (the default password is `1`), then:
 
 ```sh
 sudo ntpdate -u -b time.google.com
-curl -fsSL --cacert /etc/ssl/certs/ca-certificates.crt https://raw.githubusercontent.com/DIEHARDave/FLSUN_Updater/main/prepare.sh | bash
+curl -fsSL --cacert /etc/ssl/certs/ca-certificates.crt https://raw.githubusercontent.com/DIEHARDave/deltakit-updater/main/prepare.sh | bash
 cd ~
-git clone https://github.com/DIEHARDave/FLSUN_Updater.git
+git clone https://github.com/DIEHARDave/deltakit-updater.git FLSUN_Updater
 ~/FLSUN_Updater/install.sh
 ```
 
@@ -166,9 +168,9 @@ UPDATE_ALL           install every update, progress shows in the console
 UPDATE_ALL CHECK=1   only list the available updates
 ```
 
-`UPDATE_ALL` checks for updates first, then works like the button. Nothing on the T1 needs a reboot after an update; the services restart by themselves. This needs upstream Moonraker ([FLSUN_moonraker](https://github.com/DIEHARDave/FLSUN_moonraker)). With FLSun's own Moonraker, the button works as before and `UPDATE_ALL` says it's not supported.
+`UPDATE_ALL` checks for updates first, then works like the button. Nothing on the T1 needs a reboot after an update; the services restart by themselves. This needs upstream Moonraker ([FLSUN_moonraker](https://github.com/DIEHARDave/deltakit-moonraker)). With FLSun's own Moonraker, the button works as before and `UPDATE_ALL` says it's not supported.
 
-**You don't need to install the System updates.** With `flsun_moonraker`, the update manager also lists about 170 **System** packages: Debian 10's last security and bug-fix updates. The printer and the plugins work the same without them, so leaving them is fine. They're also safe to install while the printer is idle; FLSUN_moonraker holds back FLSun's own camera libraries, so three of them may stay listed. To hide the list, add `enable_system_updates: False` under `[update_manager]` in `moonraker.conf`. See [FLSUN_moonraker's notes](https://github.com/DIEHARDave/FLSUN_moonraker#system-packages).
+**You don't need to install the System updates.** With `flsun_moonraker`, the update manager also lists about 170 **System** packages: Debian 10's last security and bug-fix updates. The printer and the plugins work the same without them, so leaving them is fine. They're also safe to install while the printer is idle; FLSUN_moonraker holds back FLSun's own camera libraries, so three of them may stay listed. To hide the list, add `enable_system_updates: False` under `[update_manager]` in `moonraker.conf`. See [FLSUN_moonraker's notes](https://github.com/DIEHARDave/deltakit-moonraker#system-packages).
 
 <img src="docs/update-manager.png" alt="Mainsail's Update Manager on a T1 Pro listing flsun_notify, flsun_remote_screen, flsun_timelapse, flsun_updater, Mainsail and the system packages, all up to date" width="600">
 
@@ -207,7 +209,7 @@ flsun_restore/klipper_stock.tar.gz.sha256
 
 The backup is a `tar` archive made from `/`, with its SHA-256 beside it. After any running print, the printer checks the backup against its `.sha256`, then stops Klipper. It renames the files that the backup replaces to `<name>.pre_restore-<date>` (it doesn't delete them), unpacks the backup and restarts Klipper. Only Klipper's own files can be restored: Klipper and its Python environment, the printer config, `klipper.service` and the few files FLSun's Klipper keeps in `/home/pi`. The printer refuses a backup that holds anything else.
 
-If [FLSUN_klipper](https://github.com/DIEHARDave/FLSUN_klipper) runs upstream Klipper and the backup includes FLSun's Klipper (`/home/pi/klipper`), the klipper service is switched back to FLSun's Klipper too; FLSUN_klipper's switch is kept beside it as `*.pre_restore-<date>`. If the mainboard has been flashed with newer firmware, which FLSun's Klipper can't talk to, the service stays on upstream Klipper and the log says so.
+If [FLSUN_klipper](https://github.com/DIEHARDave/deltakit-klipper) runs upstream Klipper and the backup includes FLSun's Klipper (`/home/pi/klipper`), the klipper service is switched back to FLSun's Klipper too; FLSUN_klipper's switch is kept beside it as `*.pre_restore-<date>`. If the mainboard has been flashed with newer firmware, which FLSun's Klipper can't talk to, the service stays on upstream Klipper and the log says so.
 
 This restores the printer's computer only. If the printer's mainboard firmware was also changed, it has to be put back too, or Klipper can't connect to the mainboard.
 

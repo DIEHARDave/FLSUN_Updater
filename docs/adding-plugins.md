@@ -1,6 +1,6 @@
 # Adding a plugin
 
-Any public GitHub repo that runs on the FLSun T1 Pro can be listed. To ask for one, [open a plugin request](https://github.com/DIEHARDave/FLSUN_Updater/issues/new?template=plugin_request.yml), or open a pull request that adds a section to [extra_plugins.moonraker.conf](../extra_plugins.moonraker.conf).
+Any public GitHub repo that runs on the FLSun T1 Pro can be listed. To ask for one, [open a plugin request](https://github.com/DIEHARDave/deltakit-updater/issues/new?template=plugin_request.yml), or open a pull request that adds a section to [extra_plugins.moonraker.conf](../extra_plugins.moonraker.conf).
 
 Installer scripts run with full `sudo` rights, so each plugin is reviewed before it's listed. Updates to a listed plugin reach printers through Moonraker's update manager without another review, so only list repos whose maintainers you trust.
 
