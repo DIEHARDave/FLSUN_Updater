@@ -52,7 +52,7 @@ The plugin list is [extra_plugins.moonraker.conf](extra_plugins.moonraker.conf):
 | `flsun_notify` | **Retired**, use `diehard-pushraker`. [FLSUN_notify](https://github.com/DIEHARDave/FLSUN_notify) is archived. It keeps working where it's installed, and it stays listed there so you can turn it off: set `flsun_notify: no` and `diehard-pushraker: yes`. Once removed, it is no longer listed. |
 | `flsun_macros` | [FLSUN_Macros](https://github.com/DIEHARDave/deltakit-macros): `PRINT_START` and `PRINT_END` (heat soak and Z offset per material, a bed mesh per bed temperature, a prime line), pause at layer (`SET_PAUSE_AT_LAYER`), and macros for filament, PID tuning and the chamber light. The Orca profile below needs it. |
 | `flsun_theme` | [FLSUN_theme](https://github.com/DIEHARDave/deltakit-theme): FLSun's theme (logo and backgrounds) for Mainsail, and as the FLSUN theme in Fluidd; your previous theme folders are backed up and put back when you disable it |
-| `fluidd` | [Fluidd](https://github.com/fluidd-core/fluidd) at `http://<printer-ip>:81`, beside Mainsail on port 80, from Fluidd's own releases. Both show the same cameras, and FLSUN_RemoteScreen's `/screen/` works in both. |
+| `fluidd` | [Fluidd](https://github.com/fluidd-core/fluidd) at `http://<printer-ip>:81`, beside Mainsail on port 80, from Fluidd's own releases. Both show the same cameras, and FLSUN_RemoteScreen's `/screen/` works in both. The `WEB` macro swaps the two ports; see [Mainsail or Fluidd on port 80](#mainsail-or-fluidd-on-port-80). |
 | `flsun_moonraker` | [FLSUN_moonraker](https://github.com/DIEHARDave/deltakit-moonraker): current upstream Moonraker in place of FLSun's 2023 version, updated from the update manager afterwards. It installs Python 3.13 beside the system's 3.7 and puts back the compiler FLSun removed. The install takes about 10 minutes, and Moonraker is down for the last minute. |
 | `flsun_klipper` | [FLSUN_klipper](https://github.com/DIEHARDave/deltakit-klipper): current upstream Klipper (v0.13 and v0.14) in place of FLSun's 2022 fork, without flashing the mainboard. FLSun's Klipper stays installed beside it, and one command switches between them. Needs `flsun_moonraker` (see below). |
 | `flsun_pushraker` | **Retired**, use `diehard-pushraker`. [FLSUN_pushraker](https://github.com/DIEHARDave/FLSUN_pushraker) is archived. It keeps working where it's installed, and it stays listed there so you can turn it off (once removed, it is no longer listed): set `flsun_pushraker: no` and `diehard-pushraker: yes` (in one go is fine: the old one is removed first). Your notification settings carry over. |
@@ -173,6 +173,17 @@ UPDATE_ALL CHECK=1   only list the available updates
 **You don't need to install the System updates.** With `flsun_moonraker`, the update manager also lists about 170 **System** packages: Debian 10's last security and bug-fix updates. The printer and the plugins work the same without them, so leaving them is fine. They're also safe to install while the printer is idle; FLSUN_moonraker holds back FLSun's own camera libraries, so three of them may stay listed. To hide the list, add `enable_system_updates: False` under `[update_manager]` in `moonraker.conf`. See [FLSUN_moonraker's notes](https://github.com/DIEHARDave/deltakit-moonraker#system-packages).
 
 <img src="docs/update-manager.png" alt="Mainsail's Update Manager on a T1 Pro listing flsun_notify, flsun_remote_screen, flsun_timelapse, flsun_updater, Mainsail and the system packages, all up to date" width="600">
+
+### Mainsail or Fluidd on port 80
+
+With the `fluidd` plugin installed, one web interface is at `http://<printer-ip>` (port 80) and the other at `http://<printer-ip>:81`. Mainsail has port 80 at first. To change it, run in the console:
+
+```
+WEB                    swap Mainsail and Fluidd
+WEB DEFAULT=fluidd     put Fluidd on port 80 (DEFAULT=mainsail puts Mainsail back)
+```
+
+The choice is saved as `port_80` in the `[web]` section of `flsun_plugins.cfg`, so you can also set it there. It stays after reboots and updates, and the ports switch a few seconds after the change; reload the page. Removing the `fluidd` plugin gives port 80 back to Mainsail.
 
 From SSH, `~/FLSUN_Updater/flsun_updater.py list` shows the plugins, and `sudo ~/FLSUN_Updater/flsun_updater.py run` applies `flsun_plugins.cfg` and runs the repairs.
 

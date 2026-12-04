@@ -327,6 +327,7 @@ class FlsunPlugins:
             self.server.register_remote_method(method, func)
         self.server.register_remote_method(
             "flsun_update_all", self._remote_update_all)
+        self.server.register_remote_method("flsun_web", self._remote_web)
         self._register_endpoint("/server/flsun_plugins/list", "GET",
                                 self._ep_list)
         self._register_endpoint("/server/flsun_plugins/set", "POST",
@@ -872,6 +873,57 @@ class FlsunPlugins:
                       "any running print; progress is in "
                       "logs/flsun_updater.log, and Moonraker restarts if "
                       "the update manager changes.")
+
+    def _remote_web(self, default: str = "") -> None:
+        """WEB: swaps Mainsail and Fluidd between ports 80 and 81, or puts
+        the one named on port 80. Saves [web] port_80 in flsun_plugins.cfg,
+        and FLSUN_Updater's run moves the nginx sites."""
+        uis = ("mainsail", "fluidd")
+        wanted = str(default).strip().lower()
+        if wanted and wanted not in uis:
+            self._respond("Usage: WEB swaps Mainsail and Fluidd; "
+                          "WEB DEFAULT=mainsail or WEB DEFAULT=fluidd puts "
+                          "that one on port 80")
+            return
+        if not self._installed().get("fluidd"):
+            self._respond("WEB needs Fluidd: ENABLE_PLUGIN NAME=fluidd "
+                          "installs it on port 81")
+            return
+        lines = SELECTION.read_text().splitlines() if SELECTION.exists() else []
+        section, at, end = None, None, None
+        for i, line in enumerate(lines):
+            if line.startswith("["):
+                if section == "[web]":
+                    end = i
+                section = line.strip()
+                continue
+            m = CHOICE_RE.match(line)
+            if section == "[web]" and m and m.group(1).lower() == "port_80":
+                at = i
+        current = uis[0]
+        if at is not None:
+            value = CHOICE_RE.match(lines[at]).group(2).lower()
+            current = value if value in uis else uis[0]
+        if not wanted:
+            wanted = uis[1] if current == uis[0] else uis[0]
+        other = uis[1] if wanted == uis[0] else uis[0]
+        if wanted == current and at is not None:
+            self._respond(f"{wanted.capitalize()} is already on port 80, "
+                          f"{other.capitalize()} on port 81")
+            return
+        entry = f"port_80: {wanted}"
+        if at is not None:
+            lines[at] = entry
+        elif "[web]" in (line.strip() for line in lines):
+            lines.insert(end if end is not None else len(lines), entry)
+        else:
+            lines += ["", "[web]", entry]
+        # Saving the file starts flsun_updater.service (flsun_updater.path).
+        SELECTION.write_text("\n".join(lines) + "\n")
+        self._respond(f"{wanted.capitalize()} moves to port 80 "
+                      f"(http://<printer-ip>), {other.capitalize()} to port "
+                      "81, in a few seconds. Reload the page; this one will "
+                      f"show {wanted.capitalize()}.")
 
     def _remote_list(self) -> None:
         lines, found = self._read_choices()

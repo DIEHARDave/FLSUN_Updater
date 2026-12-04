@@ -763,7 +763,26 @@ def read_updates_off():
     return off
 
 
-def write_selection(plugins, choices, channels, updates_off=()):
+WEB_UIS = ("mainsail", "fluidd")
+
+
+def read_web_port80():
+    """The web interface flsun_plugins.cfg's [web] section puts on port 80
+    (mainsail or fluidd); the other one is on port 81."""
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read(SELECTION)
+    except configparser.Error:
+        return WEB_UIS[0]
+    value = parser.get("web", "port_80", fallback="").strip().lower()
+    if value and value not in WEB_UIS:
+        log("%s: [web] port_80 must be mainsail or fluidd; using mainsail"
+            % os.path.basename(SELECTION))
+    return value if value in WEB_UIS else WEB_UIS[0]
+
+
+def write_selection(plugins, choices, channels, updates_off=(),
+                    web_port80=WEB_UIS[0]):
     lines = [
         "# FLSUN_Updater: choose which plugins are installed on this printer.",
         "# Set a plugin to yes to install it or no to remove it, then save.",
@@ -790,7 +809,15 @@ def write_selection(plugins, choices, channels, updates_off=()):
     ]
     lines += ["%s: %s" % (p["name"], "no" if p["name"] in updates_off
                           else "yes") for p in plugins]
-    lines.append("")
+    lines += [
+        "",
+        "[web]",
+        "# The web interface at http://<printer-ip> (port 80): mainsail or",
+        "# fluidd. The other one is at http://<printer-ip>:81 while the Fluidd",
+        "# plugin is installed. The WEB macro swaps them.",
+        "port_80: %s" % web_port80,
+        "",
+    ]
     for p in plugins:
         if p["kind"] == "web":
             lines += [
@@ -1332,7 +1359,8 @@ def sync_plugins():
                 reinstall.add(new)
     apply_recovery(plugins, choices)
     updates_off = read_updates_off()
-    write_selection(plugins, choices, channels, updates_off)
+    write_selection(plugins, choices, channels, updates_off,
+                    read_web_port80())
 
     todo = [p for p in plugins if choices[p["name"]] != installed[p["name"]]
             or p["name"] in reinstall]
