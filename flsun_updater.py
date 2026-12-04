@@ -602,6 +602,10 @@ def load_registry():
             # A retired plugin's successor: where the old one is on, the
             # next run removes it and installs this one instead.
             "replaced_by": o.get("flsun_replaced_by", "").strip() or None,
+            # Git URLs the repo had before a rename on GitHub: clones still
+            # on one of them count as this plugin and are moved to origin.
+            "former": [u.strip() for u in
+                       o.get("flsun_former_origin", "").split() if u.strip()],
             # What Moonraker gets: the section without the flsun_ options.
             "moonraker": [(k, v) for k, v in parser.items(section)
                           if not k.startswith("flsun_")],
@@ -711,7 +715,7 @@ def is_installed(p, state):
     if not os.path.isdir(os.path.join(p["abspath"], ".git")):
         return False
     origin = user_output(["git", "remote", "get-url", "origin"], p["abspath"])
-    return origin is not None and same_repo(origin, p["repo"])
+    return origin is not None and is_plugin_repo(origin, p)
 
 
 def read_selection():
@@ -824,6 +828,101 @@ def same_repo(a, b):
     return norm(a) == norm(b)
 
 
+def is_plugin_repo(url, p):
+    """True if url is the plugin's origin or one of its former origins (a
+    clone made before the repo was renamed on GitHub)."""
+    return any(same_repo(url, u) for u in [p["repo"]] + p["former"])
+
+
+# ------------------------------------------------------------ renamed repos
+#
+# GitHub forwards a renamed repo's old URL, so clones made before a rename
+# keep working. But Moonraker's update manager and FLSUN_Updater compare the
+# clone's remote with the entry's origin, and treat a clone whose remote
+# differs as someone else's repo. So once an entry names the new URL, every
+# clone still on the old one is moved over, and so are update manager
+# entries that installers copied into the config folder (those are never
+# replaced on update).
+
+# FLSUN_Updater itself: its entry is in flsun_updater.conf, which install.sh
+# copies once, and the registry never lists it.
+SELF_ORIGIN = "https://github.com/DIEHARDave/FLSUN_Updater.git"
+SELF_FORMER_ORIGINS = []
+
+
+def renamed_repos():
+    """(name, path, origin, former origins) for FLSUN_Updater and each git
+    plugin whose registry entry lists flsun_former_origin."""
+    out = [("flsun_updater", REPO_DIR, SELF_ORIGIN, SELF_FORMER_ORIGINS)]
+    for p in load_registry():
+        if p["kind"] == "git" and p["former"]:
+            out.append((p["name"], p["abspath"], p["repo"], p["former"]))
+    return [r for r in out if r[3]]
+
+
+def move_clone(path, origin, former):
+    """Points a clone's remote at origin if it is on a former URL. Returns
+    True if it changed."""
+    if not os.path.isdir(os.path.join(path, ".git")):
+        return False
+    current = user_output(["git", "remote", "get-url", "origin"], path)
+    if current is None or same_repo(current, origin):
+        return False
+    if not any(same_repo(current, u) for u in former):
+        return False  # someone else's fork: leave it alone
+    if run_logged(["git", "remote", "set-url", "origin", origin],
+                  cwd=path, as_user=True):
+        log("%s moved to %s (was %s)" % (path, origin, current))
+        return True
+    return False
+
+
+def move_copied_entry(name, origin, former):
+    """Rewrites origin: in a [update_manager name] section (written or
+    commented out) of a config file that isn't a link into a repo. Returns
+    True if a file changed."""
+    changed = False
+    headers = (update_header_re(name), update_header_re(name, True))
+    for path in sorted(glob.glob(os.path.join(CONFIG_DIR, "*.conf"))):
+        if path == GENERATED or os.path.islink(path):
+            continue  # a link follows its repo; GENERATED is rewritten anyway
+        try:
+            with open(path, errors="replace") as f:
+                lines = f.read().split("\n")
+        except OSError:
+            continue
+        inside, dirty = False, False
+        for i, line in enumerate(lines):
+            if any(h.match(line) for h in headers):
+                inside = True
+                continue
+            if re.match(r"^#?\[", line):
+                inside = False
+            m = re.match(r"^(#?\s*origin\s*[:=]\s*)(\S+)\s*$", line) if inside else None
+            if m and any(same_repo(m.group(2), u) for u in former):
+                lines[i] = m.group(1) + origin
+                dirty = True
+        if dirty:
+            shutil.copy2(path, path + ".flsun_updater.bak")
+            with open(path, "w") as f:
+                f.write("\n".join(lines))
+            give_to_user(path)
+            log("%s: [update_manager %s] now updates from %s"
+                % (os.path.basename(path), name, origin))
+            changed = True
+    return changed
+
+
+def fix_renamed_repos():
+    changed = False
+    for name, path, origin, former in renamed_repos():
+        changed = move_clone(path, origin, former) or changed
+        changed = move_copied_entry(name, origin, former) or changed
+    if changed:
+        # Moonraker read the old remotes and entries at its start.
+        restart_service("moonraker")
+
+
 # ---------------------------------------------------- plugins from our repos
 
 def run_plugin_script(p, key):
@@ -858,7 +957,7 @@ def install_git_plugin(p, state):
                 log("  on release %s" % tag)
     else:
         origin = user_output(["git", "remote", "get-url", "origin"], path)
-        if origin is None or not same_repo(origin, p["repo"]):
+        if origin is None or not is_plugin_repo(origin, p):
             log("  %s exists but is not a copy of %s; move it out of the way"
                 % (path, p["repo"]))
             return False
@@ -1524,7 +1623,8 @@ def cmd_run(_args):
             log("apply_restore failed:\n%s" % traceback.format_exc())
     for step in (fix_hosts, fix_failed_units, fix_certificates, check_git,
                  ensure_units, fix_web_clients, fix_nginx_logs, fix_old_logs,
-                 fix_config_backups, sync_plugins, fix_refresh_times):
+                 fix_config_backups, fix_renamed_repos, sync_plugins,
+                 fix_refresh_times):
         try:
             step()
         except Exception:
