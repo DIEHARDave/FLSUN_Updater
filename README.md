@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/deltakit-updater-logo-dark.png">
+    <img src="docs/logo/deltakit-updater-logo.png" alt="DeltaKit Updater logo: a delta printer with a updater badge" width="520">
+  </picture>
+</p>
+
 # FLSUN_Updater
 
 > **Parts:** the printers, boards, readers and other gear that go with this project are listed at [projects.die-hard.net/gear](https://projects.die-hard.net/gear) (Amazon affiliate links).

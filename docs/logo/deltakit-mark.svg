@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+<title>DeltaKit</title>
+<g transform="translate(0 4)"><g id="delta-printer">
+<rect x="188" y="56" width="24" height="250" rx="4" fill="#243241" stroke="#1b2632" stroke-width="3"/>
+<rect x="186" y="92" width="28" height="22" rx="5" fill="#167744" stroke="#1b2632" stroke-width="3"/>
+<ellipse cx="200" cy="306" rx="124" ry="24" fill="#c8d0d8" stroke="#1b2632" stroke-width="3"/>
+<ellipse cx="200" cy="302" rx="112" ry="18" fill="#ffffff"/>
+<path d="M 182 302 V 280 L 200 272 L 218 280 V 302 L 200 310 Z" fill="#21a663" stroke="#1b2632" stroke-width="3" stroke-linejoin="round"/>
+<path d="M 182 280 L 200 288 L 218 280 M 200 288 V 310" fill="none" stroke="#1b2632" stroke-width="2.5"/>
+<rect x="56" y="56" width="36" height="278" rx="6" fill="#3a4e63" stroke="#1b2632" stroke-width="3"/>
+<rect x="308" y="56" width="36" height="278" rx="6" fill="#3a4e63" stroke="#1b2632" stroke-width="3"/>
+<line x1="74" y1="70" x2="74" y2="320" stroke="#53697f" stroke-width="4" stroke-linecap="round"/>
+<line x1="326" y1="70" x2="326" y2="320" stroke="#53697f" stroke-width="4" stroke-linecap="round"/>
+<rect x="50" y="118" width="48" height="34" rx="7" fill="#21a663" stroke="#1b2632" stroke-width="3"/>
+<rect x="302" y="146" width="48" height="34" rx="7" fill="#21a663" stroke="#1b2632" stroke-width="3"/>
+<line x1="91" y1="150" x2="171" y2="210" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="91" y1="150" x2="171" y2="210" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="101" y1="150" x2="181" y2="210" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="101" y1="150" x2="181" y2="210" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="299" y1="178" x2="219" y2="210" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="299" y1="178" x2="219" y2="210" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="309" y1="178" x2="229" y2="210" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="309" y1="178" x2="229" y2="210" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="195" y1="114" x2="195" y2="192" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="195" y1="114" x2="195" y2="192" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="205" y1="114" x2="205" y2="192" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="205" y1="114" x2="205" y2="192" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<rect x="190" y="218" width="20" height="26" rx="3" fill="#c8d0d8" stroke="#1b2632" stroke-width="3"/>
+<path d="M 192 244 H 208 L 200 258 Z" fill="#f28a1e" stroke="#1b2632" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="230,214 215,225.26 185,225.26 170,214 185,202.74 215,202.74" fill="#21a663" stroke="#1b2632" stroke-width="3" stroke-linejoin="round"/>
+<rect x="40" y="34" width="320" height="34" rx="10" fill="#243241" stroke="#1b2632" stroke-width="3"/>
+<rect x="40" y="324" width="320" height="36" rx="10" fill="#243241" stroke="#1b2632" stroke-width="3"/>
+<rect x="170" y="334" width="60" height="14" rx="4" fill="#21a663" stroke="#1b2632" stroke-width="2"/>
+</g></g>
+</svg>

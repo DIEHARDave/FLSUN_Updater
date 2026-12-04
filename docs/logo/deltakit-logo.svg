@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1018 400" width="1018" height="400">
+<title>DeltaKit</title>
+<g transform="translate(39.88 0)">
+<g id="delta-printer">
+<rect x="188" y="56" width="24" height="250" rx="4" fill="#243241" stroke="#1b2632" stroke-width="3"/>
+<rect x="186" y="92" width="28" height="22" rx="5" fill="#167744" stroke="#1b2632" stroke-width="3"/>
+<ellipse cx="200" cy="306" rx="124" ry="24" fill="#c8d0d8" stroke="#1b2632" stroke-width="3"/>
+<ellipse cx="200" cy="302" rx="112" ry="18" fill="#ffffff"/>
+<path d="M 182 302 V 280 L 200 272 L 218 280 V 302 L 200 310 Z" fill="#21a663" stroke="#1b2632" stroke-width="3" stroke-linejoin="round"/>
+<path d="M 182 280 L 200 288 L 218 280 M 200 288 V 310" fill="none" stroke="#1b2632" stroke-width="2.5"/>
+<rect x="56" y="56" width="36" height="278" rx="6" fill="#3a4e63" stroke="#1b2632" stroke-width="3"/>
+<rect x="308" y="56" width="36" height="278" rx="6" fill="#3a4e63" stroke="#1b2632" stroke-width="3"/>
+<line x1="74" y1="70" x2="74" y2="320" stroke="#53697f" stroke-width="4" stroke-linecap="round"/>
+<line x1="326" y1="70" x2="326" y2="320" stroke="#53697f" stroke-width="4" stroke-linecap="round"/>
+<rect x="50" y="118" width="48" height="34" rx="7" fill="#21a663" stroke="#1b2632" stroke-width="3"/>
+<rect x="302" y="146" width="48" height="34" rx="7" fill="#21a663" stroke="#1b2632" stroke-width="3"/>
+<line x1="91" y1="150" x2="171" y2="210" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="91" y1="150" x2="171" y2="210" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="101" y1="150" x2="181" y2="210" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="101" y1="150" x2="181" y2="210" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="299" y1="178" x2="219" y2="210" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="299" y1="178" x2="219" y2="210" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="309" y1="178" x2="229" y2="210" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="309" y1="178" x2="229" y2="210" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="195" y1="114" x2="195" y2="192" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="195" y1="114" x2="195" y2="192" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<line x1="205" y1="114" x2="205" y2="192" stroke="#1b2632" stroke-width="7" stroke-linecap="round"/>
+<line x1="205" y1="114" x2="205" y2="192" stroke="#c8d0d8" stroke-width="3" stroke-linecap="round"/>
+<rect x="190" y="218" width="20" height="26" rx="3" fill="#c8d0d8" stroke="#1b2632" stroke-width="3"/>
+<path d="M 192 244 H 208 L 200 258 Z" fill="#f28a1e" stroke="#1b2632" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="230,214 215,225.26 185,225.26 170,214 185,202.74 215,202.74" fill="#21a663" stroke="#1b2632" stroke-width="3" stroke-linejoin="round"/>
+<rect x="40" y="34" width="320" height="34" rx="10" fill="#243241" stroke="#1b2632" stroke-width="3"/>
+<rect x="40" y="324" width="320" height="36" rx="10" fill="#243241" stroke="#1b2632" stroke-width="3"/>
+<rect x="170" y="334" width="60" height="14" rx="4" fill="#21a663" stroke="#1b2632" stroke-width="2"/>
+</g>
+<path id="word-delta" fill="#243241" d="M485.93 218.48Q485.93 231.25 480.29 241.17Q474.65 251.09 464.29 256.54Q453.94 262 440.3 262H407.69V174.95H440.3Q454.06 174.95 464.36 180.41Q474.65 185.86 480.29 195.72Q485.93 205.58 485.93 218.48ZM464.36 218.48Q464.36 206.45 457.66 199.75Q450.96 193.06 438.94 193.06H428.89V243.65H438.94Q450.96 243.65 457.66 237.08Q464.36 230.5 464.36 218.48ZM561.45 232.49H513.46Q513.96 238.94 517.61 242.35Q521.27 245.76 526.6 245.76Q534.54 245.76 537.64 239.06H560.21Q558.47 245.88 553.95 251.34Q549.42 256.79 542.6 259.89Q535.78 262.99 527.35 262.99Q517.18 262.99 509.24 258.65Q501.31 254.31 496.84 246.25Q492.38 238.19 492.38 227.4Q492.38 216.62 496.78 208.56Q501.18 200.5 509.12 196.16Q517.06 191.82 527.35 191.82Q537.39 191.82 545.2 196.03Q553.02 200.25 557.42 208.06Q561.82 215.87 561.82 226.29Q561.82 229.26 561.45 232.49ZM540.12 220.71Q540.12 215.25 536.4 212.03Q532.68 208.8 527.1 208.8Q521.77 208.8 518.11 211.9Q514.45 215 513.58 220.71ZM592.94 170.24V262H571.74V170.24ZM645.64 244.02V262H634.86Q623.32 262 616.88 256.36Q610.43 250.72 610.43 237.94V210.42H602V192.81H610.43V175.94H631.63V192.81H645.52V210.42H631.63V238.19Q631.63 241.29 633.12 242.66Q634.61 244.02 638.08 244.02ZM682.47 191.82Q689.79 191.82 695.31 194.79Q700.82 197.77 703.8 202.6V192.81H725V262H703.8V252.2Q700.7 257.04 695.18 260.02Q689.66 262.99 682.35 262.99Q673.92 262.99 666.97 258.59Q660.03 254.19 656 246.07Q651.97 237.94 651.97 227.28Q651.97 216.62 656 208.56Q660.03 200.5 666.97 196.16Q673.92 191.82 682.47 191.82ZM688.67 210.29Q682.35 210.29 677.95 214.82Q673.54 219.34 673.54 227.28Q673.54 235.22 677.95 239.87Q682.35 244.52 688.67 244.52Q695 244.52 699.4 239.93Q703.8 235.34 703.8 227.4Q703.8 219.47 699.4 214.88Q695 210.29 688.67 210.29Z"/>
+<path id="word-kit" fill="#21a663" d="M789.61 262 760.34 223.56V262H739.14V174.95H760.34V213.14L789.36 174.95H814.28L780.56 217.61L815.52 262ZM822.34 174.21Q822.34 169.25 825.88 165.96Q829.41 162.68 834.99 162.68Q840.45 162.68 843.98 165.96Q847.52 169.25 847.52 174.21Q847.52 179.04 843.98 182.33Q840.45 185.62 834.99 185.62Q829.41 185.62 825.88 182.33Q822.34 179.04 822.34 174.21ZM845.53 192.81V262H824.33V192.81ZM898.23 244.02V262H887.44Q875.91 262 869.46 256.36Q863.02 250.72 863.02 237.94V210.42H854.58V192.81H863.02V175.94H884.22V192.81H898.11V210.42H884.22V238.19Q884.22 241.29 885.71 242.66Q887.2 244.02 890.67 244.02Z"/>
+</g>
+</svg>
