@@ -63,6 +63,9 @@ REGISTRY = (pathlib.Path(__file__).resolve().parent.parent
 # The screen endpoints never switch these: turning them off from the
 # screen would take the screen away. PLUGINS and ENABLE_PLUGIN still can.
 SCREEN_PROTECTED = ("helixscreen",)
+# Listed, but the screen can't turn itself off: the endpoint refuses to
+# set these to no.
+SCREEN_SELF = ("helix-plugin-manager",)
 CHOICE_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*[:=]\s*(\S+)")
 ON_WORDS = ("yes", "true", "on", "1")
 APPLY_SERVICE = "flsun_updater_web"
@@ -700,6 +703,10 @@ class FlsunPlugins:
             raise self.server.error(
                 f"{name} runs the screen: switch it with PLUGINS in Mainsail "
                 "or Fluidd", 403)
+        if name in SCREEN_SELF and not enabled:
+            raise self.server.error(
+                f"{name} is the screen's plugin manager: turn it off with "
+                "PLUGINS in Mainsail or Fluidd", 403)
         try:
             changed, msg = self._set_choice(name, enabled)
         except ValueError as e:
