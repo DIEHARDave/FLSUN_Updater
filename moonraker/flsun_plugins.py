@@ -6,7 +6,9 @@
 #    that file starts flsun_updater.service, which installs or removes it.
 #    PLUGINS opens a Mainsail/Fluidd window, like Z-Mod's, to do the same
 #    from buttons and to turn each plugin's updates on or off ([updates]
-#    in flsun_plugins.cfg).
+#    in flsun_plugins.cfg). The same list and switch are endpoints for
+#    screens (helix-plugin-manager): GET /server/flsun_plugins/list and
+#    POST /server/flsun_plugins/set; they never switch the screen itself.
 #
 # 2. Release updates. Takes over the [update_manager <name>] type: web
 # sections named in web_clients, and fixes what FLSun's older Moonraker gets
@@ -54,6 +56,13 @@ if TYPE_CHECKING:
 
 STAGING = pathlib.Path("~/printer_data/flsun_updater").expanduser()
 SELECTION = pathlib.Path("~/printer_data/config/flsun_plugins.cfg").expanduser()
+STATE = pathlib.Path("~/printer_data/flsun_updater_state.json").expanduser()
+# This file is a symlink into the FLSUN_Updater repo; the registry is there.
+REGISTRY = (pathlib.Path(__file__).resolve().parent.parent
+            / "extra_plugins.moonraker.conf")
+# The screen endpoints never switch these: turning them off from the
+# screen would take the screen away. PLUGINS and ENABLE_PLUGIN still can.
+SCREEN_PROTECTED = ("helixscreen",)
 CHOICE_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*[:=]\s*(\S+)")
 ON_WORDS = ("yes", "true", "on", "1")
 APPLY_SERVICE = "flsun_updater_web"
@@ -314,6 +323,10 @@ class FlsunPlugins:
             self.server.register_remote_method(method, func)
         self.server.register_remote_method(
             "flsun_update_all", self._remote_update_all)
+        self._register_endpoint("/server/flsun_plugins/list", "GET",
+                                self._ep_list)
+        self._register_endpoint("/server/flsun_plugins/set", "POST",
+                                self._ep_set)
         self.server.register_event_handler(
             "update_manager:update_response", self._on_update_response)
         self._console_run = False
@@ -574,30 +587,126 @@ class FlsunPlugins:
                 found[m.group(1).lower()] = i
         return lines, found
 
-    def _remote_set(self, name: str = "", enabled: bool = True) -> None:
-        name = str(name).strip().lower()
+    def _set_choice(self, name: str, enabled: bool) -> Tuple[bool, str]:
+        """Sets the plugin to yes or no in flsun_plugins.cfg. Returns
+        (changed, message); raises ValueError when it can't."""
         lines, found = self._read_choices()
         if not lines:
-            self._respond("FLSUN_Updater is still setting up; try again "
-                          "in a minute")
-            return
+            raise ValueError("FLSUN_Updater is still setting up; try again "
+                             "in a minute")
         if name not in found:
-            self._respond(f"No plugin named '{name}'. LIST_PLUGINS shows "
-                          "the plugins.")
-            return
+            raise ValueError(f"No plugin named '{name}'. LIST_PLUGINS shows "
+                             "the plugins.")
         i = found[name]
         current = CHOICE_RE.match(lines[i]).group(2).lower()
         wanted = "yes" if enabled else "no"
-        if (current in ("yes", "true", "on", "1")) == enabled:
-            self._respond(f"{name} is already set to {wanted}")
-            return
+        if (current in ON_WORDS) == enabled:
+            return False, f"{name} is already set to {wanted}"
         lines[i] = f"{name}: {wanted}"
         # Saving the file starts flsun_updater.service (flsun_updater.path).
         SELECTION.write_text("\n".join(lines) + "\n")
         action = "Installing" if enabled else "Removing"
-        self._respond(f"{action} {name}. It happens after any running "
+        return True, (f"{action} {name}. It happens after any running "
                       "print finishes; progress is in "
                       "logs/flsun_updater.log")
+
+    def _remote_set(self, name: str = "", enabled: bool = True) -> None:
+        try:
+            _, msg = self._set_choice(str(name).strip().lower(), enabled)
+        except ValueError as e:
+            msg = str(e)
+        self._respond(msg)
+
+    # ------------------------------------------------- screen endpoints
+
+    def _register_endpoint(self, path: str, method: str, cb: Any) -> None:
+        try:
+            # Moonraker 0.9 and newer (FLSUN_moonraker)
+            from ..common import RequestType
+            self.server.register_endpoint(path, RequestType[method], cb)
+        except ImportError:
+            # FLSun's 2023 Moonraker
+            self.server.register_endpoint(path, [method], cb)
+
+    def _installed(self) -> Dict[str, bool]:
+        """Which plugins are installed: FLSUN_Updater's state file, or the
+        plugin's folder for one installed by hand. Approximate, the same
+        signals flsun_updater.py's is_installed reads."""
+        try:
+            state = json.loads(STATE.read_text()).get("installed", {})
+        except (OSError, ValueError):
+            state = {}
+        paths: Dict[str, Tuple[str, pathlib.Path]] = {}
+        try:
+            import configparser
+            parser = configparser.ConfigParser(interpolation=None)
+            parser.read_string(REGISTRY.read_text())
+            for section in parser.sections():
+                m = re.match(r"update_manager\s+(\S+)$", section)
+                path = parser.get(section, "path", fallback="")
+                if m and path:
+                    paths[m.group(1).lower()] = (
+                        parser.get(section, "type", fallback=""),
+                        pathlib.Path(path).expanduser())
+        except Exception as e:
+            logging.info(f"flsun_plugins: reading the registry: {e}")
+        result: Dict[str, bool] = {}
+        for name, (kind, path) in paths.items():
+            marker = ".git" if kind == "git_repo" else "release_info.json"
+            result[name] = name in state or path.joinpath(marker).exists()
+        for name in state:
+            result[name.lower()] = True
+        return result
+
+    def _descriptions(self) -> Dict[str, str]:
+        """name: description, from the "# Title: description" line two
+        lines above each choice in flsun_plugins.cfg."""
+        lines = SELECTION.read_text().splitlines() if SELECTION.exists() else []
+        found: Dict[str, str] = {}
+        in_plugins = False
+        for i, line in enumerate(lines):
+            if line.startswith("["):
+                in_plugins = line.strip() == "[plugins]"
+                continue
+            m = CHOICE_RE.match(line)
+            if in_plugins and m and i >= 2 and lines[i - 2].startswith("# "):
+                parts = lines[i - 2][2:].split(": ", 1)
+                found[m.group(1).lower()] = parts[1].strip() if len(parts) > 1 else ""
+        return found
+
+    async def _ep_list(self, web_request: Any) -> Dict[str, Any]:
+        rows = self._menu_rows()
+        installed = self._installed()
+        descriptions = self._descriptions()
+        plugins = []
+        for row in rows:
+            name = row["name"]
+            if name in SCREEN_PROTECTED:
+                continue
+            plugins.append({
+                "name": name,
+                "title": row["title"],
+                "description": descriptions.get(name, ""),
+                "enabled": row["on"],
+                "installed": installed.get(name, False),
+                "updates": row["updates"],
+            })
+        return {"plugins": plugins, "ready": bool(rows)}
+
+    async def _ep_set(self, web_request: Any) -> Dict[str, Any]:
+        name = web_request.get_str("name").strip().lower()
+        enabled = web_request.get_boolean("enabled")
+        if name in SCREEN_PROTECTED:
+            raise self.server.error(
+                f"{name} runs the screen: switch it with PLUGINS in Mainsail "
+                "or Fluidd", 403)
+        try:
+            changed, msg = self._set_choice(name, enabled)
+        except ValueError as e:
+            raise self.server.error(str(e), 400)
+        self._respond(msg)
+        return {"name": name, "enabled": enabled, "changed": changed,
+                "message": msg}
 
     # ------------------------------------------------------- PLUGINS menu
     #
